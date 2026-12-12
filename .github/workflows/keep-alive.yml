@@ -1,0 +1,32 @@
+name: Keep-alive (mantém o agendamento ativo)
+
+# Workflows agendados são desativados automaticamente após 60 dias sem
+# atividade no repositório. Como este site se atualiza sozinho (sem commits),
+# este job faz um pequeno commit periódico só para contar como atividade.
+# O '[skip ci]' evita que esse commit dispare o workflow de publicação.
+
+on:
+  schedule:
+    - cron: '17 6 1,15 * *'   # dias 1 e 15, 06:17 UTC (~a cada 15 dias)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit de atividade
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .keepalive
+          git add .keepalive
+          git commit -m "chore: keep-alive — mantém o agendamento ativo [skip ci]" || exit 0
+          git push
